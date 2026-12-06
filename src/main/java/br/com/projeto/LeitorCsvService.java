@@ -32,6 +32,8 @@ public class LeitorCsvService {
             .get();
 
     private final AtaqueCiberneticoMapper mapper = new AtaqueCiberneticoMapper();
+    private final Validador<AtaqueCibernetico> validador =
+            new ValidadorAtaqueCiberneticoPadrao();
 
     public long contarRegistros(Path caminho) throws IOException {
         try (CSVParser parser = abrirParser(caminho)) {
@@ -45,13 +47,20 @@ public class LeitorCsvService {
         }
     }
 
-    public List<AtaqueCibernetico> lerAtaques(Path caminho) throws IOException {
+    public List<AtaqueCibernetico> lerAtaques(Path caminho)
+            throws IOException, DadosInvalidosException {
         try (CSVParser parser = abrirParser(caminho)) {
             validarCabecalho(parser);
             List<AtaqueCibernetico> ataques = new ArrayList<>();
             for (CSVRecord registro : parser) {
                 validarQuantidadeCampos(registro);
-                ataques.add(mapper.mapear(registro));
+                try {
+                    AtaqueCibernetico ataque = mapper.mapear(registro);
+                    validador.validar(ataque);
+                    ataques.add(ataque);
+                } catch (DadosInvalidosException erro) {
+                    throw erro.noRegistro(registro.getRecordNumber());
+                }
             }
             return List.copyOf(ataques);
         }
