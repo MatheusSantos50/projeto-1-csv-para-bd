@@ -47,22 +47,32 @@ public class LeitorCsvService {
         }
     }
 
-    public List<AtaqueCibernetico> lerAtaques(Path caminho)
-            throws IOException, DadosInvalidosException {
+    public ResultadoLeituraCsv lerAtaques(Path caminho) throws IOException {
         try (CSVParser parser = abrirParser(caminho)) {
             validarCabecalho(parser);
             List<AtaqueCibernetico> ataques = new ArrayList<>();
+            List<ErroImportacaoCsv> erros = new ArrayList<>();
             for (CSVRecord registro : parser) {
-                validarQuantidadeCampos(registro);
+                if (registro.size() != CABECALHOS.size()) {
+                    erros.add(new ErroImportacaoCsv(
+                            registro.getRecordNumber(),
+                            "Contém " + registro.size() + " campos; esperados " + CABECALHOS.size() + "."
+                    ));
+                    continue;
+                }
                 try {
                     AtaqueCibernetico ataque = mapper.mapear(registro);
                     validador.validar(ataque);
                     ataques.add(ataque);
                 } catch (DadosInvalidosException erro) {
-                    throw erro.noRegistro(registro.getRecordNumber());
+                    DadosInvalidosException erroComRegistro = erro.noRegistro(registro.getRecordNumber());
+                    erros.add(new ErroImportacaoCsv(
+                            erroComRegistro.getNumeroRegistro(),
+                            erroComRegistro.getMessage()
+                    ));
                 }
             }
-            return List.copyOf(ataques);
+            return new ResultadoLeituraCsv(ataques, erros);
         }
     }
 

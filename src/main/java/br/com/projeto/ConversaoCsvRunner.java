@@ -17,13 +17,16 @@ public class ConversaoCsvRunner implements ApplicationRunner {
 
     private final LeitorCsvService leitorCsv;
     private final AtaqueCiberneticoRepository repositorio;
+    private final RelatorioErrosCsvService relatorioErros;
 
     public ConversaoCsvRunner(
             LeitorCsvService leitorCsv,
-            AtaqueCiberneticoRepository repositorio
+            AtaqueCiberneticoRepository repositorio,
+            RelatorioErrosCsvService relatorioErros
     ) {
         this.leitorCsv = leitorCsv;
         this.repositorio = repositorio;
+        this.relatorioErros = relatorioErros;
     }
 
     @Override
@@ -33,12 +36,37 @@ public class ConversaoCsvRunner implements ApplicationRunner {
                 : "data/cybersecurity_attacks.csv";
 
         try {
-            List<AtaqueCibernetico> ataques = leitorCsv.lerAtaques(Path.of(caminho));
-            System.out.printf("Objetos AtaqueCibernetico criados: %d%n", ataques.size());
-            List<AtaqueCibernetico> persistidos = repositorio.saveAll(ataques);
+            ResultadoLeituraCsv resultado = leitorCsv.lerAtaques(Path.of(caminho));
+            System.out.printf("Objetos AtaqueCibernetico válidos: %d%n", resultado.ataques().size());
+
+            if (!resultado.erros().isEmpty()) {
+                Path destinoRelatorio = args.containsOption("relatorio-erros")
+                        ? Path.of(args.getOptionValues("relatorio-erros").getFirst())
+                        : relatorioErros.caminhoPadrao();
+                Path relatorioGerado = relatorioErros.gerar(resultado.erros(), destinoRelatorio);
+                LOGGER.warn(
+                        "Importação parcial de '{}': {} válido(s), {} rejeitado(s). Relatório: {}",
+                        caminho,
+                        resultado.ataques().size(),
+                        resultado.erros().size(),
+                        relatorioGerado
+                );
+            } else {
+                LOGGER.info("Nenhum registro inválido encontrado no CSV '{}'.", caminho);
+            }
+
+            List<AtaqueCibernetico> persistidos = repositorio.saveAll(resultado.ataques());
             System.out.printf("Registros persistidos no PostgreSQL: %d%n", persistidos.size());
-        } catch (IOException | DadosInvalidosException erro) {
-            LOGGER.error("Importação do CSV '{}' cancelada: {}", caminho, erro.getMessage());
+        } catch (IOException erro) {
+            LOGGER.error(
+                    "Falha de arquivo ou de relatório durante a importação de '{}': {}",
+                    caminho,
+                    erro.getMessage(),
+                    erro
+            );
+            throw erro;
+        } catch (RuntimeException erro) {
+            LOGGER.error("Falha inesperada durante a importação de '{}': {}", caminho, erro.getMessage(), erro);
             throw erro;
         }
     }

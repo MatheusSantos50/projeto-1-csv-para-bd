@@ -11,7 +11,7 @@ Aplicação Spring Boot e Maven para importar o dataset Cyber Security Attacks p
 5. Validar os dados e tratar exceções — concluída; interface, classe abstrata, validações por campo e exceção com número do registro.
 6. Configurar PostgreSQL e mapear classes para tabelas — concluída; tabela `ataque_cibernetico` verificada no PostgreSQL com 26 colunas (25 do CSV e `id`).
 7. Persistir registros e conferir por SQL — concluída; `AtaqueCiberneticoRepository.saveAll` grava os objetos lidos e validados.
-8. Tratar falhas de importação e gerar relatório de erros.
+8. Tratar falhas de importação e gerar relatório de erros — concluída; registros inválidos são registrados e separados em relatório CSV enquanto os válidos seguem para o banco.
 9. Impedir duplicidades em novas importações.
 10. Testar o processo completo e documentar a execução.
 
@@ -58,7 +58,13 @@ Por padrão, o programa lê `data/cybersecurity_attacks.csv`. Para passar outro 
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--csv=C:/dados/cybersecurity_attacks.csv"
 ```
 
-A leitura e a conversão validam o cabeçalho, a quantidade de campos, a data, os tipos numéricos, IPs, portas e tamanho do pacote. Valores opcionais vazios permanecem como `null`. Um erro informa o número do registro e interrompe a execução; o relatório agregado será implementado no passo 8.
+A leitura e a conversão validam o cabeçalho, a quantidade de campos, a data, os tipos numéricos, IPs, portas e tamanho do pacote. Valores opcionais vazios permanecem como `null`. Cada registro é tratado separadamente: os inválidos são ignorados, registrados no log e incluídos em um relatório CSV; os válidos continuam para persistência. Falhas gerais de arquivo, cabeçalho ou sintaxe do CSV interrompem a importação e aparecem no log.
+
+Quando houver registros inválidos, o relatório padrão é criado em `relatorios/erros-importacao-<data>-<id>.csv`, com as colunas `numero_registro` e `erro`. Para escolher outro caminho, passe `--relatorio-erros` como argumento da aplicação:
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--relatorio-erros=C:/dados/erros-importacao.csv"
+```
 
 A configuração JPA cria a tabela ao iniciar a aplicação com o banco disponível. O runner agora persiste os objetos convertidos com Spring Data JPA e informa quantos registros foram gravados na execução.
 
