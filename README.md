@@ -9,8 +9,8 @@ Aplicação Spring Boot e Maven para importar o dataset Cyber Security Attacks p
 3. Ler o CSV e contar registros — concluída; execução conferida com BOM, vírgulas e quebra de linha em campos.
 4. Converter cada registro em AtaqueCibernetico — concluída; o mapper usa o construtor completo e os tipos definidos no modelo.
 5. Validar os dados e tratar exceções — concluída; interface, classe abstrata, validações por campo e exceção com número do registro.
-6. Configurar PostgreSQL e mapear classes para tabelas — dependências, entidade e conexão configuradas; validação local aguarda iniciar o serviço PostgreSQL.
-7. Persistir registros e conferir por SQL.
+6. Configurar PostgreSQL e mapear classes para tabelas — concluída; tabela `ataque_cibernetico` verificada no PostgreSQL com 26 colunas (25 do CSV e `id`).
+7. Persistir registros e conferir por SQL — concluída; `AtaqueCiberneticoRepository.saveAll` grava os objetos lidos e validados.
 8. Tratar falhas de importação e gerar relatório de erros.
 9. Impedir duplicidades em novas importações.
 10. Testar o processo completo e documentar a execução.
@@ -60,4 +60,17 @@ Por padrão, o programa lê `data/cybersecurity_attacks.csv`. Para passar outro 
 
 A leitura e a conversão validam o cabeçalho, a quantidade de campos, a data, os tipos numéricos, IPs, portas e tamanho do pacote. Valores opcionais vazios permanecem como `null`. Um erro informa o número do registro e interrompe a execução; o relatório agregado será implementado no passo 8.
 
-A configuração JPA já cria a tabela ao iniciar a aplicação com o banco disponível. A persistência dos objetos será conectada no passo 7.
+A configuração JPA cria a tabela ao iniciar a aplicação com o banco disponível. O runner agora persiste os objetos convertidos com Spring Data JPA e informa quantos registros foram gravados na execução.
+
+Depois de executar a importação, confira os dados diretamente no PostgreSQL:
+
+```sql
+SELECT COUNT(*) AS total_registros FROM ataque_cibernetico;
+
+SELECT id, event_timestamp, source_ip_address, destination_ip_address, attack_type
+FROM ataque_cibernetico
+ORDER BY id DESC
+LIMIT 10;
+```
+
+Até o passo 9, executar a importação novamente grava novas linhas; a prevenção de duplicidades será adicionada nessa etapa.

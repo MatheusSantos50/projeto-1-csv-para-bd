@@ -1,5 +1,6 @@
 package br.com.projeto;
 
+import br.com.projeto.repository.AtaqueCiberneticoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -15,9 +16,14 @@ public class ConversaoCsvRunner implements ApplicationRunner {
     private static final Logger LOGGER = LoggerFactory.getLogger(ConversaoCsvRunner.class);
 
     private final LeitorCsvService leitorCsv;
+    private final AtaqueCiberneticoRepository repositorio;
 
-    public ConversaoCsvRunner(LeitorCsvService leitorCsv) {
+    public ConversaoCsvRunner(
+            LeitorCsvService leitorCsv,
+            AtaqueCiberneticoRepository repositorio
+    ) {
         this.leitorCsv = leitorCsv;
+        this.repositorio = repositorio;
     }
 
     @Override
@@ -29,6 +35,8 @@ public class ConversaoCsvRunner implements ApplicationRunner {
         try {
             List<AtaqueCibernetico> ataques = leitorCsv.lerAtaques(Path.of(caminho));
             System.out.printf("Objetos AtaqueCibernetico criados: %d%n", ataques.size());
+            List<AtaqueCibernetico> persistidos = repositorio.saveAll(ataques);
+            System.out.printf("Registros persistidos no PostgreSQL: %d%n", persistidos.size());
         } catch (IOException | DadosInvalidosException erro) {
             LOGGER.error("Importação do CSV '{}' cancelada: {}", caminho, erro.getMessage());
             throw erro;
