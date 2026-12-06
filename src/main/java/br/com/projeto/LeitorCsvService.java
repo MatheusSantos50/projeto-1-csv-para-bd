@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -23,34 +24,67 @@ public class LeitorCsvService {
             "Proxy Information", "Firewall Logs", "IDS/IPS Alerts", "Log Source"
     );
 
+    private static final CSVFormat FORMATO_CSV = CSVFormat.DEFAULT.builder()
+            .setHeader()
+            .setSkipHeaderRecord(true)
+            .setIgnoreEmptyLines(true)
+            .setTrim(true)
+            .get();
+
+    private final AtaqueCiberneticoMapper mapper = new AtaqueCiberneticoMapper();
+
     public long contarRegistros(Path caminho) throws IOException {
-        try (BufferedReader reader = Files.newBufferedReader(caminho, StandardCharsets.UTF_8)) {
+        try (CSVParser parser = abrirParser(caminho)) {
+            validarCabecalho(parser);
+            long quantidade = 0;
+            for (CSVRecord registro : parser) {
+                validarQuantidadeCampos(registro);
+                quantidade++;
+            }
+            return quantidade;
+        }
+    }
+
+    public List<AtaqueCibernetico> lerAtaques(Path caminho) throws IOException {
+        try (CSVParser parser = abrirParser(caminho)) {
+            validarCabecalho(parser);
+            List<AtaqueCibernetico> ataques = new ArrayList<>();
+            for (CSVRecord registro : parser) {
+                validarQuantidadeCampos(registro);
+                ataques.add(mapper.mapear(registro));
+            }
+            return List.copyOf(ataques);
+        }
+    }
+
+    private CSVParser abrirParser(Path caminho) throws IOException {
+        BufferedReader reader = Files.newBufferedReader(caminho, StandardCharsets.UTF_8);
+        try {
             reader.mark(1);
             if (reader.read() != '\uFEFF') {
                 reader.reset();
             }
-
-            CSVFormat formato = CSVFormat.DEFAULT.builder()
-                    .setHeader()
-                    .setSkipHeaderRecord(true)
-                    .setIgnoreEmptyLines(true)
-                    .setTrim(true)
-                    .build();
-
-            try (CSVParser parser = formato.parse(reader)) {
-                if (!parser.getHeaderNames().equals(CABECALHOS)) {
-                    throw new IOException("Cabeçalho CSV incompatível: são esperadas as 25 colunas oficiais do dataset.");
-                }
-                long quantidade = 0;
-                for (CSVRecord registro : parser) {
-                    if (registro.size() != CABECALHOS.size()) {
-                        throw new IOException("Registro CSV " + registro.getRecordNumber()
-                                + " contém " + registro.size() + " campos; esperados 25.");
-                    }
-                    quantidade++;
-                }
-                return quantidade;
+            return FORMATO_CSV.parse(reader);
+        } catch (IOException | RuntimeException erro) {
+            try {
+                reader.close();
+            } catch (IOException erroFechamento) {
+                erro.addSuppressed(erroFechamento);
             }
+            throw erro;
+        }
+    }
+
+    private void validarCabecalho(CSVParser parser) throws IOException {
+        if (!parser.getHeaderNames().equals(CABECALHOS)) {
+            throw new IOException("Cabeçalho CSV incompatível: são esperadas as 25 colunas oficiais do dataset.");
+        }
+    }
+
+    private void validarQuantidadeCampos(CSVRecord registro) throws IOException {
+        if (registro.size() != CABECALHOS.size()) {
+            throw new IOException("Registro CSV " + registro.getRecordNumber()
+                    + " contém " + registro.size() + " campos; esperados 25.");
         }
     }
 }
