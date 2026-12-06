@@ -12,7 +12,7 @@ Aplicação Spring Boot e Maven para importar o dataset Cyber Security Attacks p
 6. Configurar PostgreSQL e mapear classes para tabelas — concluída; tabela `ataque_cibernetico` verificada no PostgreSQL com 26 colunas (25 do CSV e `id`).
 7. Persistir registros e conferir por SQL — concluída; `AtaqueCiberneticoRepository.saveAll` grava os objetos lidos e validados.
 8. Tratar falhas de importação e gerar relatório de erros — concluída; registros inválidos são registrados e separados em relatório CSV enquanto os válidos seguem para o banco.
-9. Impedir duplicidades em novas importações.
+9. Impedir duplicidades em novas importações — concluída; impressão digital SHA-256 dos 25 campos e restrição única no PostgreSQL.
 10. Testar o processo completo e documentar a execução.
 
 O projeto usa Java 25. O dataset tem 25 cabeçalhos e 40.000 registros.
@@ -79,4 +79,4 @@ ORDER BY id DESC
 LIMIT 10;
 ```
 
-Até o passo 9, executar a importação novamente grava novas linhas; a prevenção de duplicidades será adicionada nessa etapa.
+O processo calcula uma impressão digital SHA-256 dos 25 campos para comparar os registros do arquivo com os já armazenados. Registros repetidos no banco ou dentro do próprio CSV são ignorados. O PostgreSQL também mantém uma restrição única na coluna `csv_fingerprint` como proteção adicional. Ao final, o console informa quantos registros foram inseridos e quantos duplicados foram ignorados.

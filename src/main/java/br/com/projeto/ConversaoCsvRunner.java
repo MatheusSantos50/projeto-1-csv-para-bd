@@ -9,7 +9,10 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Component
 public class ConversaoCsvRunner implements ApplicationRunner {
@@ -18,15 +21,18 @@ public class ConversaoCsvRunner implements ApplicationRunner {
     private final LeitorCsvService leitorCsv;
     private final AtaqueCiberneticoRepository repositorio;
     private final RelatorioErrosCsvService relatorioErros;
+    private final FingerprintAtaqueService fingerprints;
 
     public ConversaoCsvRunner(
             LeitorCsvService leitorCsv,
             AtaqueCiberneticoRepository repositorio,
-            RelatorioErrosCsvService relatorioErros
+            RelatorioErrosCsvService relatorioErros,
+            FingerprintAtaqueService fingerprints
     ) {
         this.leitorCsv = leitorCsv;
         this.repositorio = repositorio;
         this.relatorioErros = relatorioErros;
+        this.fingerprints = fingerprints;
     }
 
     @Override
@@ -55,8 +61,32 @@ public class ConversaoCsvRunner implements ApplicationRunner {
                 LOGGER.info("Nenhum registro inválido encontrado no CSV '{}'.", caminho);
             }
 
-            List<AtaqueCibernetico> persistidos = repositorio.saveAll(resultado.ataques());
+            Set<String> fingerprintsExistentes = new HashSet<>();
+            for (AtaqueCibernetico existente : repositorio.findAll()) {
+                String fingerprint = existente.getCsvFingerprint();
+                if (fingerprint == null) {
+                    fingerprint = fingerprints.gerar(existente);
+                }
+                fingerprintsExistentes.add(fingerprint);
+            }
+
+            List<AtaqueCibernetico> novos = new ArrayList<>();
+            int duplicados = 0;
+            for (AtaqueCibernetico ataque : resultado.ataques()) {
+                String fingerprint = fingerprints.gerar(ataque);
+                if (fingerprintsExistentes.add(fingerprint)) {
+                    ataque.setCsvFingerprint(fingerprint);
+                    novos.add(ataque);
+                } else {
+                    duplicados++;
+                }
+            }
+
+            List<AtaqueCibernetico> persistidos = repositorio.saveAll(novos);
             System.out.printf("Registros persistidos no PostgreSQL: %d%n", persistidos.size());
+            System.out.printf("Registros duplicados ignorados: %d%n", duplicados);
+            LOGGER.info("Importação concluída: {} inserido(s), {} duplicado(s) ignorado(s).",
+                    persistidos.size(), duplicados);
         } catch (IOException erro) {
             LOGGER.error(
                     "Falha de arquivo ou de relatório durante a importação de '{}': {}",

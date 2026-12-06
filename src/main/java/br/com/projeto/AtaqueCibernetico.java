@@ -67,6 +67,8 @@ public class AtaqueCibernetico {
     private String idsIpsAlerts;
     @Column(name = "log_source", length = 100)
     private String logSource;
+    @Column(name = "csv_fingerprint", unique = true, length = 64)
+    private String csvFingerprint;
 
     public AtaqueCibernetico() { }
 
@@ -199,4 +201,7 @@ public class AtaqueCibernetico {
 
     public String getLogSource() { return logSource; }
     public void setLogSource(String logSource) { this.logSource = logSource; }
+
+    public String getCsvFingerprint() { return csvFingerprint; }
+    public void setCsvFingerprint(String csvFingerprint) { this.csvFingerprint = csvFingerprint; }
 }
