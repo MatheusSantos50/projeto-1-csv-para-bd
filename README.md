@@ -9,7 +9,7 @@ Aplicação Spring Boot e Maven para importar o dataset Cyber Security Attacks p
 3. Ler o CSV e contar registros — concluída; execução conferida com BOM, vírgulas e quebra de linha em campos.
 4. Converter cada registro em AtaqueCibernetico — concluída; o mapper usa o construtor completo e os tipos definidos no modelo.
 5. Validar os dados e tratar exceções — concluída; interface, classe abstrata, validações por campo e exceção com número do registro.
-6. Configurar PostgreSQL e mapear classes para tabelas.
+6. Configurar PostgreSQL e mapear classes para tabelas — dependências, entidade e conexão configuradas; validação local aguarda iniciar o serviço PostgreSQL.
 7. Persistir registros e conferir por SQL.
 8. Tratar falhas de importação e gerar relatório de erros.
 9. Impedir duplicidades em novas importações.
@@ -17,9 +17,34 @@ Aplicação Spring Boot e Maven para importar o dataset Cyber Security Attacks p
 
 O projeto usa Java 25. O dataset tem 25 cabeçalhos e 40.000 registros.
 
+## PostgreSQL
+
+A aplicação conecta ao banco `cybersecurity`. A entidade `AtaqueCibernetico` é mapeada para a tabela `ataque_cibernetico`, com chave primária `id` gerada pelo banco. O Hibernate cria ou atualiza o esquema durante o desenvolvimento.
+
+No computador usado no desenvolvimento, o serviço PostgreSQL 18 está instalado como `postgresql-x64-18`. Se estiver parado, abra o PowerShell como Administrador e inicie-o:
+
+```powershell
+Start-Service postgresql-x64-18
+```
+
+Crie o banco uma vez, usando a senha configurada na instalação do PostgreSQL:
+
+```powershell
+psql -U postgres -c "CREATE DATABASE cybersecurity;"
+```
+
+Defina a senha local da conexão no PowerShell; ela não fica salva no repositório:
+
+```powershell
+$env:DB_USERNAME = "postgres"
+$env:DB_PASSWORD = "SUA_SENHA_LOCAL"
+```
+
+A URL padrão é `jdbc:postgresql://localhost:5432/cybersecurity`. Para usar outra URL ou usuário, defina também `DB_URL` ou altere `DB_USERNAME`.
+
 ## Executar a validação e conversão do CSV
 
-Baixe `cybersecurity_attacks.csv` da [página do Kaggle](https://www.kaggle.com/datasets/teamincribo/cyber-security-attacks?select=cybersecurity_attacks.csv), coloque-o em `data/` e rode no PowerShell:
+Baixe `cybersecurity_attacks.csv` da [página do Kaggle](https://www.kaggle.com/datasets/teamincribo/cyber-security-attacks?select=cybersecurity_attacks.csv), coloque-o em `data/` e rode:
 
 ```powershell
 .\mvnw.cmd spring-boot:run
@@ -34,3 +59,5 @@ Por padrão, o programa lê `data/cybersecurity_attacks.csv`. Para passar outro 
 ```
 
 A leitura e a conversão validam o cabeçalho, a quantidade de campos, a data, os tipos numéricos, IPs, portas e tamanho do pacote. Valores opcionais vazios permanecem como `null`. Um erro informa o número do registro e interrompe a execução; o relatório agregado será implementado no passo 8.
+
+A configuração JPA já cria a tabela ao iniciar a aplicação com o banco disponível. A persistência dos objetos será conectada no passo 7.

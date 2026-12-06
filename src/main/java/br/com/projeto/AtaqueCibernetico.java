@@ -1,34 +1,71 @@
 package br.com.projeto;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /** Registro do dataset Cyber Security Attacks, composto por 25 colunas do CSV. */
+@Entity
+@Table(name = "ataque_cibernetico")
 public class AtaqueCibernetico {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @Column(name = "event_timestamp", nullable = false)
     private LocalDateTime timestamp;
+    @Column(name = "source_ip_address", nullable = false, length = 45)
     private String sourceIpAddress;
+    @Column(name = "destination_ip_address", nullable = false, length = 45)
     private String destinationIpAddress;
+    @Column(name = "source_port", nullable = false)
     private Integer sourcePort;
+    @Column(name = "destination_port", nullable = false)
     private Integer destinationPort;
+    @Column(name = "protocol", nullable = false, length = 32)
     private String protocol;
+    @Column(name = "packet_length", nullable = false)
     private Integer packetLength;
+    @Column(name = "packet_type", length = 32)
     private String packetType;
+    @Column(name = "traffic_type", length = 32)
     private String trafficType;
+    @Column(name = "payload_data", columnDefinition = "TEXT")
     private String payloadData;
+    @Column(name = "malware_indicators", columnDefinition = "TEXT")
     private String malwareIndicators;
+    @Column(name = "anomaly_scores", precision = 12, scale = 4)
     private BigDecimal anomalyScores;
+    @Column(name = "alerts_warnings", columnDefinition = "TEXT")
     private String alertsWarnings;
+    @Column(name = "attack_type", length = 32)
     private String attackType;
+    @Column(name = "attack_signature", columnDefinition = "TEXT")
     private String attackSignature;
+    @Column(name = "action_taken", length = 32)
     private String actionTaken;
+    @Column(name = "severity_level", length = 32)
     private String severityLevel;
+    @Column(name = "user_information", columnDefinition = "TEXT")
     private String userInformation;
+    @Column(name = "device_information", columnDefinition = "TEXT")
     private String deviceInformation;
+    @Column(name = "network_segment", length = 100)
     private String networkSegment;
+    @Column(name = "geo_location_data", columnDefinition = "TEXT")
     private String geoLocationData;
+    @Column(name = "proxy_information", length = 45)
     private String proxyInformation;
+    @Column(name = "firewall_logs", columnDefinition = "TEXT")
     private String firewallLogs;
+    @Column(name = "ids_ips_alerts", columnDefinition = "TEXT")
     private String idsIpsAlerts;
+    @Column(name = "log_source", length = 100)
     private String logSource;
 
     public AtaqueCibernetico() { }
@@ -85,6 +122,8 @@ public class AtaqueCibernetico {
         this.idsIpsAlerts = idsIpsAlerts;
         this.logSource = logSource;
     }
+
+    public Long getId() { return id; }
 
     public LocalDateTime getTimestamp() { return timestamp; }
     public void setTimestamp(LocalDateTime timestamp) { this.timestamp = timestamp; }
