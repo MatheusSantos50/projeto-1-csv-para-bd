@@ -13,7 +13,7 @@ Aplicação Spring Boot e Maven para importar o dataset Cyber Security Attacks p
 7. Persistir registros e conferir por SQL — concluída; `AtaqueCiberneticoRepository.saveAll` grava os objetos lidos e validados.
 8. Tratar falhas de importação e gerar relatório de erros — concluída; registros inválidos são registrados e separados em relatório CSV enquanto os válidos seguem para o banco.
 9. Impedir duplicidades em novas importações — concluída; impressão digital SHA-256 dos 25 campos e restrição única no PostgreSQL.
-10. Testar o processo completo e documentar a execução.
+10. Testar o processo completo e documentar a execução — concluída; teste de integração JUnit com banco H2 isolado.
 
 O projeto usa Java 25. O dataset tem 25 cabeçalhos e 40.000 registros.
 
@@ -80,3 +80,37 @@ LIMIT 10;
 ```
 
 O processo calcula uma impressão digital SHA-256 dos 25 campos para comparar os registros do arquivo com os já armazenados. Registros repetidos no banco ou dentro do próprio CSV são ignorados. O PostgreSQL também mantém uma restrição única na coluna `csv_fingerprint` como proteção adicional. Ao final, o console informa quantos registros foram inseridos e quantos duplicados foram ignorados.
+
+## Testes automatizados
+
+Execute os testes no Windows PowerShell, na pasta do projeto:
+
+```powershell
+.\mvnw.cmd test
+```
+
+O teste de integração inicia a aplicação Spring com um banco H2 em memória, sem alterar o PostgreSQL de desenvolvimento. Ele importa um CSV de fixture com registros válidos e inválidos, confere a gravação e o relatório de erros e executa a mesma importação novamente para confirmar que nenhuma duplicata é criada. Para compilar, testar e empacotar em uma única execução:
+
+```powershell
+.\mvnw.cmd clean verify
+```
+
+## Roteiro de execução completa
+
+1. Instale o Java 25 e deixe o PostgreSQL em execução.
+2. Crie o banco `cybersecurity` uma vez e defina `DB_USERNAME` e `DB_PASSWORD` no PowerShell, como explicado acima.
+3. Baixe `cybersecurity_attacks.csv` da página do Kaggle e coloque-o em `data/cybersecurity_attacks.csv`.
+4. Rode `.\mvnw.cmd test` para executar o teste de integração automatizado.
+5. Rode `.\mvnw.cmd spring-boot:run` para importar o arquivo real.
+6. Confira no console os totais persistidos e ignorados. Se houver linhas inválidas, abra o relatório criado em `relatorios/`.
+7. Execute novamente o mesmo comando: registros já importados devem aparecer como duplicados ignorados.
+8. Use as consultas SQL abaixo para conferir a tabela e verificar que nenhum fingerprint aparece mais de uma vez.
+
+```sql
+SELECT COUNT(*) AS total_registros FROM ataque_cibernetico;
+
+SELECT csv_fingerprint, COUNT(*) AS quantidade
+FROM ataque_cibernetico
+GROUP BY csv_fingerprint
+HAVING COUNT(*) > 1;
+```
