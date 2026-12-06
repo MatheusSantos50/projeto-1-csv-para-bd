@@ -25,7 +25,7 @@ Baixe `cybersecurity_attacks.csv` da [página do Kaggle](https://www.kaggle.com/
 .\mvnw.cmd spring-boot:run
 ```
 
-O Maven Wrapper usa o Maven 3.10.2 definido pelo projeto e o baixa na primeira execução, se necessário. No macOS/Linux, use `./mvnw spring-boot:run`.
+O Maven Wrapper usa o Maven 3.10.2 definido pelo projeto e o baixa na primeira execução, se necessário. No macOS/Linux, use `sh ./mvnw spring-boot:run`.
 
 Por padrão, o programa lê `data/cybersecurity_attacks.csv`. Para passar outro caminho no PowerShell:
 
